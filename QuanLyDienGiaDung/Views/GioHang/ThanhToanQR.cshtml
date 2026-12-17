@@ -1,0 +1,109 @@
+﻿@model QuanLyDienGiaDung.Models.DonHang
+@{
+    ViewData["Title"] = "Thanh toán chuyển khoản QR";
+}
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white text-center py-3">
+                    <h5 class="mb-0">THANH TOÁN CHUYỂN KHOẢN VIETQR</h5>
+                    <small>Đơn hàng @(ViewBag.MaHienThi ?? $"#{Model.MaDonHang}")</small>
+                </div>
+                <div class="card-body text-center p-4">
+                    <p class="text-muted mb-2">Mở ứng dụng Ngân hàng hoặc Ví điện tử để quét mã</p>
+
+                    <div class="my-3">
+                        <img src="@ViewBag.QrUrl" alt="Mã QR Thanh Toán" class="img-fluid border rounded p-2" style="max-width: 280px;" />
+                    </div>
+
+                    <div class="alert alert-warning py-2 small">
+                        Giao dịch tự động hết hạn sau: <strong id="countdown" class="text-danger">05:00</strong>
+                    </div>
+
+                    <table class="table table-bordered text-start small mt-3">
+                        <tbody>
+                            <tr>
+                                <th class="bg-light" style="width: 40%;">Ngân hàng</th>
+                                <td>@ViewBag.BankName</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Số tài khoản</th>
+                                <td class="fw-bold text-primary">@ViewBag.AccountNo</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Chủ tài khoản</th>
+                                <td>@ViewBag.AccountName</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Tiền hàng</th>
+                                <td>@Model.TongTienHang.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Phí vận chuyển / Giảm</th>
+                                <td>+@Model.PhiVanChuyen.ToString("N0") đ / -@Model.TienGiam.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Tổng thanh toán</th>
+                                <td class="fw-bold text-danger fs-6">@Model.TongThanhToan.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Nội dung CK</th>
+                                <td class="fw-bold text-success">@ViewBag.Description</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <hr />
+
+                    <div class="bg-light p-3 rounded border">
+                        <p class="small text-muted mb-2">
+                            <em>Chế độ Demo: Bấm nút bên dưới để giả lập hệ thống đã nhận được tiền từ ngân hàng.</em>
+                        </p>
+                        <form asp-action="XacNhanChuyenKhoanGiaLap" method="post" id="formSimulate">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="maDonHang" value="@Model.MaDonHang" />
+                            <button type="button" onclick="simulatePayment()" class="btn btn-success w-100 fw-bold" id="btnConfirm">
+                                <span id="btnText">Giả lập: Đã thanh toán thành công</span>
+                                <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let timeLeft = 300;
+        const countdownEl = document.getElementById('countdown');
+        const timer = setInterval(() => {
+            let minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+            countdownEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                alert("Hết thời gian thanh toán!");
+                window.location.href = "/";
+            }
+            timeLeft--;
+        }, 1000);
+
+        function simulatePayment() {
+            const btn = document.getElementById('btnConfirm');
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+
+            btn.disabled = true;
+            btnText.textContent = "Đang kiểm tra giao dịch với ngân hàng...";
+            btnSpinner.classList.remove('d-none');
+
+            setTimeout(() => {
+                document.getElementById('formSimulate').submit();
+            }, 2000);
+        }
+    </script>
+}

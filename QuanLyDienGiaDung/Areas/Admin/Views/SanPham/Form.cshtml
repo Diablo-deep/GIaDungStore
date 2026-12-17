@@ -1,0 +1,134 @@
+@model SanPhamFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Sửa sản phẩm" : "Thêm sản phẩm";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">@ViewData["Title"]</h4>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Quay lại danh sách</a>
+</div>
+
+<form method="post" asp-antiforgery="true"
+      action="@Url.Action(Model.IsEdit ? "Edit" : "Create", new { area = "Admin", id = Model.IsEdit ? Model.MaSanPham : (int?)null })">
+    <input type="hidden" asp-for="MaSanPham" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-header bg-white fw-semibold">Thông tin chính</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="TenSanPham" class="form-label"></label>
+                        <input asp-for="TenSanPham" class="form-control" />
+                        <span asp-validation-for="TenSanPham" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MaSKU" class="form-label"></label>
+                        <input asp-for="MaSKU" class="form-control" />
+                        <span asp-validation-for="MaSKU" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="DuongDan" class="form-label"></label>
+                        <input asp-for="DuongDan" class="form-control" placeholder="Để trống: tự tạo từ tên sản phẩm" />
+                        <span asp-validation-for="DuongDan" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="MaLoai" class="form-label"></label>
+                        <select asp-for="MaLoai" asp-items="Model.DanhSachLoai" class="form-select">
+                            <option value="0">-- Chọn loại --</option>
+                        </select>
+                        <span asp-validation-for="MaLoai" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="MaThuongHieu" class="form-label"></label>
+                        <select asp-for="MaThuongHieu" asp-items="Model.DanhSachThuongHieu" class="form-select">
+                            <option value="0">-- Chọn thương hiệu --</option>
+                        </select>
+                        <span asp-validation-for="MaThuongHieu" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="MoTaNgan" class="form-label"></label>
+                        <textarea asp-for="MoTaNgan" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="MoTaNgan" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="MoTaChiTiet" class="form-label"></label>
+                        <textarea asp-for="MoTaChiTiet" class="form-control" rows="6"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ThongSoKyThuat" class="form-label"></label>
+                        <textarea asp-for="ThongSoKyThuat" class="form-control font-monospace" rows="4"
+                                  placeholder='{"Dung tích":"236 lít","Công suất":"90 W"}'></textarea>
+                        <span asp-validation-for="ThongSoKyThuat" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header bg-white fw-semibold">Giá &amp; kho</div>
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        <label asp-for="GiaBan" class="form-label"></label>
+                        <input asp-for="GiaBan" type="number" step="1" min="1" class="form-control" />
+                        <span asp-validation-for="GiaBan" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="GiaKhuyenMai" class="form-label"></label>
+                        <input asp-for="GiaKhuyenMai" type="number" step="1" min="0" class="form-control" />
+                        <div class="form-text">Để trống nếu không khuyến mãi. Phải nhỏ hơn giá bán.</div>
+                        <span asp-validation-for="GiaKhuyenMai" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        @if (Model.IsEdit)
+                        {
+                            <label class="form-label">Tồn kho hiện tại</label>
+                            <input class="form-control" value="@Model.SoLuongTon" disabled />
+                            <div class="form-text">Tồn kho chỉ thay đổi qua nhập kho và đơn hàng.</div>
+                        }
+                        else
+                        {
+                            <label asp-for="SoLuongTon" class="form-label"></label>
+                            <input asp-for="SoLuongTon" type="number" step="1" min="0" class="form-control" />
+                            <span asp-validation-for="SoLuongTon" class="text-danger small"></span>
+                        }
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="BaoHanhThang" class="form-label"></label>
+                        <input asp-for="BaoHanhThang" type="number" step="1" min="0" max="120" class="form-control" />
+                        <span asp-validation-for="BaoHanhThang" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="XuatXu" class="form-label"></label>
+                        <input asp-for="XuatXu" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header bg-white fw-semibold">Hiển thị</div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="TrangThai" class="form-check-input" />
+                        <label asp-for="TrangThai" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input asp-for="NoiBat" class="form-check-input" />
+                        <label asp-for="NoiBat" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary">@(Model.IsEdit ? "Lưu thay đổi" : "Thêm sản phẩm")</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+}

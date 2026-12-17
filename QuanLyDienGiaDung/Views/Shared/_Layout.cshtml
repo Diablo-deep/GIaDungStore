@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1264d8" />
+    <title>@ViewData["Title"] - Gia Dụng Store</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/QuanLyDienGiaDung.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="top-strip">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span>Điện máy chính hãng · Giá tốt mỗi ngày</span>
+            <span class="d-none d-sm-inline">Tư vấn mua hàng: Hỗ trợ tận tâm</span>
+        </div>
+    </div>
+    <header class="store-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                <a class="navbar-brand store-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">G</span><span>Gia Dụng<span class="brand-light">Store</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#storeNavigation" aria-controls="storeNavigation" aria-expanded="false" aria-label="Mở menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="storeNavigation">
+                    <form class="header-search mx-lg-4 my-3 my-lg-0" asp-controller="SanPham" asp-action="Index" method="get" role="search">
+                        <input name="q" class="form-control" placeholder="Tìm tivi, tủ lạnh, máy giặt..." aria-label="Tìm sản phẩm" />
+                        <button type="submit" aria-label="Tìm kiếm">⌕</button>
+                    </form>
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="SanPham" asp-action="Index">Sản phẩm</a></li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole("QuanTriVien") || User.IsInRole("NhanVien"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Quản trị</a></li>
+                            }
+                            @if (User.IsInRole("KhachHang"))
+                            {
+                                <li class="nav-item"><a class="nav-link nav-action" asp-controller="GioHang" asp-action="Index">Giỏ hàng</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="TaiKhoan" asp-action="DonHang">Đơn hàng</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="TaiKhoan" asp-action="Index">Tài khoản</a></li>
+                            }
+                            <li class="nav-item"><span class="nav-link user-greeting">Xin chào, @User.Identity.Name</span></li>
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3">Đăng xuất</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Đăng ký</a></li>
+                            <li class="nav-item"><a class="btn btn-primary btn-sm rounded-pill px-3" asp-controller="Account" asp-action="Login">Đăng nhập</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main">
+        @if (TempData["ThongBao"] is string thongBao)
+        {
+            <div class="container pt-3"><div class="alert alert-success alert-dismissible fade show" role="alert">@thongBao<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button></div></div>
+        }
+        @if (TempData["Loi"] is string loi)
+        {
+            <div class="container pt-3"><div class="alert alert-danger alert-dismissible fade show" role="alert">@loi<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button></div></div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="store-footer">
+        <div class="container py-4">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <a class="store-brand footer-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">G</span><span>Gia Dụng<span class="brand-light">Store</span></span></a>
+                    <p class="mt-3 mb-0">Mang tiện nghi hiện đại đến mọi gia đình với những sản phẩm điện gia dụng chất lượng.</p>
+                </div>
+                <div class="col-6 col-md-3"><h6>Khám phá</h6><a asp-controller="Home" asp-action="Index">Trang chủ</a><a asp-controller="SanPham" asp-action="Index">Tất cả sản phẩm</a></div>
+                <div class="col-6 col-md-4"><h6>Hỗ trợ khách hàng</h6><span>Thông tin sản phẩm rõ ràng</span><span>Chính sách bảo hành theo sản phẩm</span><span>Hỗ trợ trong quá trình mua hàng</span></div>
+            </div>
+            <div class="footer-bottom mt-4 pt-3">© 2026 Gia Dụng Store. All rights reserved.</div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

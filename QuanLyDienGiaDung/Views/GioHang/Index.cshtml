@@ -1,0 +1,92 @@
+@model QuanLyDienGiaDung.ViewModels.GioHangViewModel
+@{
+    ViewData["Title"] = "Giỏ hàng";
+}
+
+<section class="container py-4">
+    <h2 class="mb-3">Giỏ hàng của bạn</h2>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="text-center text-muted py-5">
+            <p class="mb-3">Giỏ hàng đang trống.</p>
+            <a asp-controller="SanPham" asp-action="Index" class="btn btn-primary">Tiếp tục mua sắm</a>
+        </div>
+    }
+    else
+    {
+        @if (Model.CoVanDe)
+        {
+            <div class="alert alert-warning">
+                Một số sản phẩm đã hết hàng, không đủ số lượng hoặc ngừng kinh doanh. Hãy điều chỉnh trước khi đặt hàng.
+            </div>
+        }
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th class="text-end">Đơn giá</th>
+                        <th style="width:150px">Số lượng</th>
+                        <th class="text-end">Thành tiền</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr class="@(i.CoVanDe ? "table-warning" : "")">
+                        <td>
+                            <a asp-controller="SanPham" asp-action="Details" asp-route-id="@i.MaSanPham"
+                               class="fw-semibold text-decoration-none">@i.TenSanPham</a>
+                            @if (!i.ConBan)
+                            {
+                                <div class="small text-danger">Ngừng kinh doanh</div>
+                            }
+                            else if (i.SoLuong > i.SoLuongTon)
+                            {
+                                <div class="small text-danger">Chỉ còn @i.SoLuongTon trong kho</div>
+                            }
+                        </td>
+                        <td class="text-end">@i.DonGia.ToString("N0") đ</td>
+                        <td>
+                            <form asp-action="CapNhat" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="maSanPham" value="@i.MaSanPham" />
+                                <input type="number" name="soLuong" value="@i.SoLuong" min="1" max="99"
+                                       class="form-control form-control-sm" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Lưu</button>
+                            </form>
+                        </td>
+                        <td class="text-end">@i.ThanhTien.ToString("N0") đ</td>
+                        <td class="text-end">
+                            <form asp-action="Xoa" method="post"
+                                  onsubmit="return confirm('Xóa sản phẩm này khỏi giỏ hàng?');">
+                                <input type="hidden" name="maSanPham" value="@i.MaSanPham" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end fw-semibold">Tạm tính:</td>
+                        <td class="text-end fs-5 fw-bold text-danger">@Model.TamTinh.ToString("N0") đ</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="text-muted small mb-3">
+            Phí vận chuyển được tính khi đặt hàng: miễn phí cho đơn từ 1.000.000 đ, còn lại 30.000 đ.
+        </div>
+
+        <a asp-controller="SanPham" asp-action="Index" class="btn btn-outline-secondary">← Tiếp tục mua sắm</a>
+        @if (!Model.CoVanDe)
+        {
+            <a asp-action="Checkout" class="btn btn-primary ms-2">Tiến hành đặt hàng</a>
+        }
+    }
+</section>

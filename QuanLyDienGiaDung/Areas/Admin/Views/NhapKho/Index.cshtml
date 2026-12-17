@@ -1,0 +1,64 @@
+@model PhieuNhapListViewModel
+@{
+    ViewData["Title"] = "Nhập kho";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Phiếu nhập kho <span class="text-muted fs-6">(@Model.DanhSach.Count)</span></h4>
+    <a asp-action="Create" class="btn btn-primary">+ Lập phiếu nhập</a>
+</div>
+
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <div class="row g-2">
+        <div class="col-md-10">
+            <select name="maNhaCungCap" class="form-select">
+                <option value="">Tất cả nhà cung cấp</option>
+                @foreach (var n in Model.NhaCungCap)
+                {
+                    <option value="@n.Ma" selected="@(Model.MaNhaCungCap == n.Ma)">@n.Ten</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-primary" type="submit">Lọc</button>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Số phiếu</th>
+                    <th>Ngày nhập</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Người lập</th>
+                    <th class="text-end">Số mặt hàng</th>
+                    <th class="text-end">Tổng số lượng</th>
+                    <th class="text-end">Tổng tiền nhập</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.DanhSach)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@p.MaPhieuNhap" class="fw-semibold text-decoration-none">@p.SoPhieuNhap</a></td>
+                    <td>@p.NgayNhap.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@p.TenNhaCungCap</td>
+                    <td>@p.NguoiLap</td>
+                    <td class="text-end">@p.SoMatHang</td>
+                    <td class="text-end">@p.TongSoLuong.ToString("N0")</td>
+                    <td class="text-end">@p.TongTien.ToString("N0") đ</td>
+                    <td class="text-end"><a asp-action="Details" asp-route-id="@p.MaPhieuNhap" class="btn btn-sm btn-outline-primary">Chi tiết</a></td>
+                </tr>
+            }
+            @if (Model.DanhSach.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">Chưa có phiếu nhập nào.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

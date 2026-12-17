@@ -1,0 +1,158 @@
+@model PhieuNhapFormViewModel
+@{
+    ViewData["Title"] = "Lập phiếu nhập";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Lập phiếu nhập kho</h4>
+    <a asp-action="Index" class="btn btn-outline-primary">← Danh sách</a>
+</div>
+
+<form asp-action="Create" method="post" id="formNhapKho">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3"></div>
+    }
+
+    <div class="card card-body mb-3">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label asp-for="MaNhaCungCap" class="form-label">Nhà cung cấp <span class="text-danger">*</span></label>
+                <select asp-for="MaNhaCungCap" class="form-select" required>
+                    <option value="">-- Chọn nhà cung cấp --</option>
+                    @foreach (var n in Model.NhaCungCap)
+                    {
+                        <option value="@n.Ma">@n.Ten</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-7">
+                <label asp-for="GhiChu" class="form-label"></label>
+                <input asp-for="GhiChu" class="form-control" maxlength="500" placeholder="Ví dụ: Nhập hàng đợt khuyến mãi Tết" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width:320px">Sản phẩm</th>
+                        <th class="text-end" style="width:110px">Tồn hiện tại</th>
+                        <th style="width:130px">Số lượng</th>
+                        <th style="width:170px">Giá nhập (đ)</th>
+                        <th class="text-end" style="width:160px">Thành tiền</th>
+                        <th style="width:50px"></th>
+                    </tr>
+                </thead>
+                <tbody id="dsDong">
+                @for (var i = 0; i < Model.Dong.Count; i++)
+                {
+                    var d = Model.Dong[i];
+                    <tr class="dong">
+                        <td>
+                            <select name="Dong[@i].MaSanPham" class="form-select chon-sp" required>
+                                <option value="">-- Chọn sản phẩm --</option>
+                                @foreach (var sp in Model.SanPham)
+                                {
+                                    <option value="@sp.MaSanPham" data-ton="@sp.SoLuongTon" data-gia="@sp.GiaNhapGanNhat.ToString("0")" selected="@(sp.MaSanPham == d.MaSanPham)">@sp.TenSanPham (@sp.MaSKU)</option>
+                                }
+                            </select>
+                        </td>
+                        <td class="text-end ton text-muted">—</td>
+                        <td><input name="Dong[@i].SoLuong" type="number" min="1" max="100000" step="1" value="@d.SoLuong" class="form-control so-luong" required /></td>
+                        <td><input name="Dong[@i].GiaNhap" type="number" min="1" step="1000" value="@(d.GiaNhap > 0 ? d.GiaNhap.ToString("0") : "")" class="form-control gia-nhap" required /></td>
+                        <td class="text-end thanh-tien">0 đ</td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger xoa-dong" title="Xóa dòng">✕</button></td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="2"><button type="button" class="btn btn-sm btn-outline-primary" id="themDong">+ Thêm sản phẩm</button></td>
+                        <td class="text-end fw-semibold" id="tongSoLuong">0</td>
+                        <td class="text-end fw-semibold">Tổng tiền nhập</td>
+                        <td class="text-end fw-semibold" id="tongTien">0 đ</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary">Lưu phiếu nhập</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    const ds = document.getElementById('dsDong');
+    const fmt = n => n.toLocaleString('vi-VN') + ' đ';
+
+    function capNhat() {
+        let tongSl = 0, tongTien = 0;
+        ds.querySelectorAll('tr.dong').forEach(tr => {
+            const opt = tr.querySelector('.chon-sp').selectedOptions[0];
+            tr.querySelector('.ton').textContent = opt && opt.value ? Number(opt.dataset.ton).toLocaleString('vi-VN') : '—';
+            const sl = Number(tr.querySelector('.so-luong').value) || 0;
+            const gia = Number(tr.querySelector('.gia-nhap').value) || 0;
+            tr.querySelector('.thanh-tien').textContent = fmt(sl * gia);
+            tongSl += sl; tongTien += sl * gia;
+        });
+        document.getElementById('tongSoLuong').textContent = tongSl.toLocaleString('vi-VN');
+        document.getElementById('tongTien').textContent = fmt(tongTien);
+    }
+
+    // Đánh số lại name="Dong[i].X" để model binding nhận đúng danh sách sau khi thêm/xóa dòng.
+    function danhSo() {
+        ds.querySelectorAll('tr.dong').forEach((tr, i) => {
+            tr.querySelectorAll('[name]').forEach(el => el.name = el.name.replace(/Dong\[\d+\]/, 'Dong[' + i + ']'));
+        });
+    }
+
+    document.getElementById('themDong').addEventListener('click', () => {
+        const mau = ds.querySelector('tr.dong');
+        const moi = mau.cloneNode(true);
+        moi.querySelector('.chon-sp').value = '';
+        moi.querySelector('.so-luong').value = 1;
+        moi.querySelector('.gia-nhap').value = '';
+        ds.appendChild(moi);
+        danhSo(); capNhat();
+        moi.querySelector('.chon-sp').focus();
+    });
+
+    ds.addEventListener('click', e => {
+        if (!e.target.classList.contains('xoa-dong')) return;
+        if (ds.querySelectorAll('tr.dong').length === 1) { alert('Phiếu nhập phải có ít nhất 1 sản phẩm.'); return; }
+        e.target.closest('tr').remove();
+        danhSo(); capNhat();
+    });
+
+    ds.addEventListener('change', e => {
+        if (e.target.classList.contains('chon-sp')) {
+            const opt = e.target.selectedOptions[0];
+            const gia = e.target.closest('tr').querySelector('.gia-nhap');
+            // Gợi ý giá nhập gần nhất nếu ô giá còn trống.
+            if (opt && Number(opt.dataset.gia) > 0 && !gia.value) gia.value = opt.dataset.gia;
+        }
+        capNhat();
+    });
+    ds.addEventListener('input', capNhat);
+
+    document.getElementById('formNhapKho').addEventListener('submit', e => {
+        danhSo();
+        const chon = [...ds.querySelectorAll('.chon-sp')].map(s => s.value).filter(v => v);
+        if (new Set(chon).size !== chon.length &&
+            !confirm('Có sản phẩm bị chọn nhiều lần. Hệ thống sẽ cộng dồn số lượng và lấy giá nhập bình quân. Tiếp tục?')) {
+            e.preventDefault();
+        }
+    });
+
+    capNhat();
+})();
+</script>
+}

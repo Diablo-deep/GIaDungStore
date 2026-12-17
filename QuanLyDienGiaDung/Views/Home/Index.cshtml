@@ -1,0 +1,74 @@
+@model QuanLyDienGiaDung.ViewModels.HomeIndexViewModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<section class="home-hero">
+    <div class="container">
+        <div id="homeBanner" class="carousel slide hero-carousel" data-bs-ride="carousel">
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#homeBanner" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Banner 1"></button>
+                <button type="button" data-bs-target="#homeBanner" data-bs-slide-to="1" aria-label="Banner 2"></button>
+                <button type="button" data-bs-target="#homeBanner" data-bs-slide-to="2" aria-label="Banner 3"></button>
+            </div>
+            <div class="carousel-inner">
+                <div class="carousel-item active"><img src="~/images/banner/banner-1.jpg" alt="Sản phẩm điện gia dụng cho ngôi nhà hiện đại" onerror="this.style.display='none'" /></div>
+                <div class="carousel-item"><img src="~/images/banner/banner-2.jpg" alt="Ưu đãi thiết bị gia dụng" onerror="this.style.display='none'" /></div>
+                <div class="carousel-item"><img src="~/images/banner/banner-3.jpg" alt="Thiết bị gia đình tiện nghi" onerror="this.style.display='none'" /></div>
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#homeBanner" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Trước</span></button>
+            <button class="carousel-control-next" type="button" data-bs-target="#homeBanner" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Tiếp</span></button>
+        </div>
+    </div>
+</section>
+
+<section class="container section-space">
+    <div class="section-heading">
+        <div><span class="eyebrow">MUA SẮM THEO NHU CẦU</span><h2>Danh mục nổi bật</h2><p>Chọn nhanh thiết bị phù hợp cho gia đình</p></div>
+        <a asp-controller="SanPham" asp-action="Index" class="text-link">Xem tất cả <span>→</span></a>
+    </div>
+    <div class="category-grid">
+        @foreach (var item in Model.DanhMuc)
+        {
+            <a class="category-card" asp-controller="SanPham" asp-action="Index" asp-route-maLoai="@item.MaLoai">
+                <span class="category-image"><img src="@(string.IsNullOrWhiteSpace(item.HinhAnh) ? "/images/no-image.jpg" : item.HinhAnh)" alt="@item.TenLoai" loading="lazy" onerror="this.src='/images/no-image.jpg'" /></span>
+                <span>@item.TenLoai</span>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="featured-section section-space">
+    <div class="container">
+        <div class="section-heading">
+            <div><span class="eyebrow">ĐƯỢC QUAN TÂM</span><h2>Sản phẩm nổi bật</h2><p>Thiết bị tiện ích cho không gian sống hiện đại</p></div>
+            <a asp-controller="SanPham" asp-action="Index" class="text-link">Khám phá sản phẩm <span>→</span></a>
+        </div>
+        <div class="row g-3 g-lg-4">
+            @foreach (var sp in Model.SanPhamNoiBat)
+            {
+                var gia = sp.GiaKhuyenMai.HasValue && sp.GiaKhuyenMai.Value > 0 ? sp.GiaKhuyenMai.Value : sp.GiaBan;
+                var anh = sp.HinhAnh.FirstOrDefault(x => x.LaAnhChinh)?.DuongDanAnh ?? sp.HinhAnh.OrderBy(x => x.ThuTu).FirstOrDefault()?.DuongDanAnh ?? "/images/no-image.jpg";
+                <div class="col-6 col-md-4 col-lg-3">
+                    <article class="product-card h-100">
+                        <a class="product-thumb" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham"><img src="@anh" alt="@sp.TenSanPham" loading="lazy" onerror="this.src='/images/no-image.jpg'" /></a>
+                        <div class="product-info">
+                            @if (sp.NoiBat) { <span class="product-tag">Nổi bật</span> }
+                            <a class="product-name" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham">@sp.TenSanPham</a>
+                            <div class="product-price">@gia.ToString("N0") đ</div>
+                            @if (sp.GiaKhuyenMai.HasValue && sp.GiaKhuyenMai.Value > 0 && sp.GiaKhuyenMai.Value < sp.GiaBan)
+                            { <div class="product-old-price">@sp.GiaBan.ToString("N0") đ</div> }
+                            <a class="btn btn-product w-100 mt-3" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham">Xem sản phẩm</a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="container service-strip section-space">
+    <div class="service-item"><span class="service-icon">✓</span><div><strong>Sản phẩm rõ nguồn gốc</strong><small>Thông tin minh bạch</small></div></div>
+    <div class="service-item"><span class="service-icon">⌂</span><div><strong>Đa dạng thiết bị</strong><small>Đáp ứng nhu cầu gia đình</small></div></div>
+    <div class="service-item"><span class="service-icon">♡</span><div><strong>Hỗ trợ tận tâm</strong><small>Đồng hành khi mua sắm</small></div></div>
+</section>

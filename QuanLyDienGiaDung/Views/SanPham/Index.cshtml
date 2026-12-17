@@ -1,0 +1,60 @@
+@model IEnumerable<QuanLyDienGiaDung.Models.SanPham>
+
+@{
+    ViewData["Title"] = "Sản phẩm gia dụng";
+    var laKhach = User.IsInRole("KhachHang");
+}
+
+<section class="container py-4 py-lg-5">
+    <div class="catalog-heading mb-4">
+        <div><span class="eyebrow">GIA DỤNG STORE</span><h1 class="h2 fw-bold mb-1">Sản phẩm điện gia dụng</h1><p class="text-muted mb-0">Khám phá các thiết bị tiện ích cho gia đình</p></div>
+    </div>
+
+    <form asp-controller="SanPham" asp-action="Index" method="get" class="catalog-search mb-4">
+        <input name="q" value="@ViewBag.Keyword" class="form-control" placeholder="Nhập tên sản phẩm cần tìm..." aria-label="Tìm sản phẩm" />
+        <button class="btn btn-primary px-4" type="submit">Tìm kiếm</button>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><div class="empty-icon">⌕</div><h5>Chưa tìm thấy sản phẩm</h5><p class="text-muted">Thử thay đổi từ khóa tìm kiếm nhé.</p><a asp-action="Index" class="btn btn-outline-primary">Xem tất cả sản phẩm</a></div>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3"><span class="text-muted small">Hiển thị @Model.Count() sản phẩm</span><span class="text-muted small">Sắp xếp theo độ nổi bật</span></div>
+        <div class="row g-3 g-lg-4">
+            @foreach (var sp in Model)
+            {
+                var gia = sp.GiaKhuyenMai.HasValue && sp.GiaKhuyenMai.Value > 0 ? sp.GiaKhuyenMai.Value : sp.GiaBan;
+                var anh = sp.HinhAnh.FirstOrDefault(x => x.LaAnhChinh)?.DuongDanAnh ?? sp.HinhAnh.OrderBy(x => x.ThuTu).FirstOrDefault()?.DuongDanAnh ?? "/images/no-image.jpg";
+                <div class="col-6 col-md-4 col-lg-3">
+                    <article class="product-card h-100">
+                        <a class="product-thumb" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham"><img src="@anh" alt="@sp.TenSanPham" loading="lazy" onerror="this.src='/images/no-image.jpg'" /></a>
+                        <div class="product-info d-flex flex-column">
+                            @if (sp.NoiBat) { <span class="product-tag">Nổi bật</span> }
+                            <a class="product-name" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham">@sp.TenSanPham</a>
+                            <div class="product-price">@gia.ToString("N0") đ</div>
+                            @if (sp.GiaKhuyenMai.HasValue && sp.GiaKhuyenMai.Value > 0 && sp.GiaKhuyenMai.Value < sp.GiaBan) { <div class="product-old-price">@sp.GiaBan.ToString("N0") đ</div> }
+                            <div class="text-muted small mt-2">Bảo hành: @sp.BaoHanhThang tháng</div>
+                            <div class="mt-auto pt-3 d-flex gap-2 flex-wrap">
+                                <a class="btn btn-product flex-grow-1" asp-controller="SanPham" asp-action="Details" asp-route-id="@sp.MaSanPham">Chi tiết</a>
+                                @if (sp.SoLuongTon <= 0)
+                                {
+                                    <span class="badge bg-secondary align-self-center">Hết hàng</span>
+                                }
+                                else if (laKhach)
+                                {
+                                    <form asp-controller="GioHang" asp-action="Them" method="post" class="d-inline">
+                                        <input type="hidden" name="maSanPham" value="@sp.MaSanPham" />
+                                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                        <button type="submit" class="btn btn-primary btn-sm">+ Giỏ</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>

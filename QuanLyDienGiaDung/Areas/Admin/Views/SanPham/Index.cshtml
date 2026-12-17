@@ -1,0 +1,116 @@
+@model SanPhamListViewModel
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+    var kq = Model.KetQua;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Sản phẩm <span class="text-muted fs-6">(@kq.Total.ToString("N0"))</span></h4>
+    <a asp-action="Create" class="btn btn-primary">+ Thêm sản phẩm</a>
+</div>
+
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <div class="row g-2">
+        <div class="col-md-5">
+            <input name="q" value="@Model.Q" class="form-control" placeholder="Tìm theo tên hoặc mã SKU..." />
+        </div>
+        <div class="col-md-3">
+            <select name="maLoai" class="form-select" asp-items="@Model.DanhSachLoai">
+                <option value="">Tất cả loại</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="trangThai" class="form-select">
+                <option value="">Mọi trạng thái</option>
+                <option value="true" selected="@(Model.TrangThai == true)">Đang kinh doanh</option>
+                <option value="false" selected="@(Model.TrangThai == false)">Ngừng kinh doanh</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-primary" type="submit">Lọc</button>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:56px"></th>
+                    <th>Sản phẩm</th>
+                    <th>Loại / Thương hiệu</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-end">Tồn</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var sp in kq.Items)
+            {
+                <tr class="@(sp.TrangThai ? "" : "table-light text-muted")">
+                    <td>
+                        @if (!string.IsNullOrEmpty(sp.AnhChinh))
+                        {
+                            <img class="thumb" src="@sp.AnhChinh" alt="" onerror="this.style.visibility='hidden'" />
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@sp.MaSanPham" class="fw-semibold text-decoration-none">@sp.TenSanPham</a>
+                        @if (sp.NoiBat) { <span class="badge bg-warning text-dark ms-1">Nổi bật</span> }
+                        <div class="small text-muted">@sp.MaSKU</div>
+                    </td>
+                    <td>@sp.TenLoai<div class="small text-muted">@sp.TenThuongHieu</div></td>
+                    <td class="text-end">
+                        @if (sp.GiaKhuyenMai.HasValue)
+                        {
+                            <div>@sp.GiaKhuyenMai.Value.ToString("N0") đ</div>
+                            <div class="small text-muted text-decoration-line-through">@sp.GiaBan.ToString("N0") đ</div>
+                        }
+                        else
+                        {
+                            <div>@sp.GiaBan.ToString("N0") đ</div>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <span class="@(sp.SoLuongTon == 0 ? "text-danger fw-semibold" : sp.SoLuongTon <= DashboardViewModel.NguongSapHet ? "text-warning fw-semibold" : "")">@sp.SoLuongTon</span>
+                    </td>
+                    <td>
+                        <span class="badge @(sp.TrangThai ? "bg-success" : "bg-secondary")">@(sp.TrangThai ? "Đang bán" : "Ngừng bán")</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@sp.MaSanPham" class="btn btn-sm btn-outline-primary">Sửa</a>
+                        <form asp-action="DoiTrangThai" asp-route-id="@sp.MaSanPham" method="post" class="d-inline"
+                              onsubmit="return confirm('@(sp.TrangThai ? "Ngừng kinh doanh" : "Kinh doanh lại") sản phẩm này?');">
+                            <button type="submit" class="btn btn-sm @(sp.TrangThai ? "btn-outline-danger" : "btn-outline-success")">
+                                @(sp.TrangThai ? "Ngừng bán" : "Bán lại")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!kq.Items.Any())
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Không có sản phẩm nào phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (kq.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            @for (var i = 1; i <= kq.TotalPages; i++)
+            {
+                <li class="page-item @(i == kq.Page ? "active" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-trang="@i" asp-route-q="@Model.Q"
+                       asp-route-maLoai="@Model.MaLoai" asp-route-trangThai="@Model.TrangThai">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

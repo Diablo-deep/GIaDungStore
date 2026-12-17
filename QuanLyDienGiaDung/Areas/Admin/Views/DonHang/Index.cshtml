@@ -1,0 +1,114 @@
+@model DonHangListViewModel
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    var kq = Model.KetQua;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Đơn hàng <span class="text-muted fs-6">(@kq.Total.ToString("N0"))</span></h4>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1">
+    <li class="nav-item">
+        <a class="nav-link @(Model.TrangThai == null ? "active" : "bg-white border")" asp-action="Index" asp-route-q="@Model.Q" asp-route-sapXep="@Model.SapXep">
+            Tất cả <span class="badge bg-light text-dark ms-1">@Model.TongSoDon</span>
+        </a>
+    </li>
+    @foreach (var ma in TrangThaiDon.TatCa)
+    {
+        var n = Model.SoDonTheoTrangThai.TryGetValue(ma, out var so) ? so : 0;
+        <li class="nav-item">
+            <a class="nav-link @(Model.TrangThai == ma ? "active" : "bg-white border")" asp-action="Index" asp-route-trangThai="@ma" asp-route-q="@Model.Q" asp-route-sapXep="@Model.SapXep">
+                @TrangThaiDon.Ten(ma) <span class="badge @(ma == TrangThaiDon.ChoXacNhan && n > 0 ? "bg-warning text-dark" : "bg-light text-dark") ms-1">@n</span>
+            </a>
+        </li>
+    }
+</ul>
+
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <input type="hidden" name="trangThai" value="@Model.TrangThai" />
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input name="q" value="@Model.Q" class="form-control" placeholder="Tìm theo mã đơn (DH000001), tên người nhận hoặc số điện thoại..." />
+        </div>
+        <div class="col-md-4">
+            <select name="sapXep" class="form-select">
+                <option value="ngay_moi" selected="@(Model.SapXep == "ngay_moi")">Ngày giờ: mới nhất</option>
+                <option value="ngay_cu" selected="@(Model.SapXep == "ngay_cu")">Ngày giờ: cũ nhất</option>
+                <option value="ma_tang" selected="@(Model.SapXep == "ma_tang")">Mã đơn: tăng dần</option>
+                <option value="ma_giam" selected="@(Model.SapXep == "ma_giam")">Mã đơn: giảm dần</option>
+                <option value="gia_tang" selected="@(Model.SapXep == "gia_tang")">Giá tiền: thấp đến cao</option>
+                <option value="gia_giam" selected="@(Model.SapXep == "gia_giam")">Giá tiền: cao đến thấp</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-primary" type="submit">Tìm / Sắp xếp</button>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Người nhận</th>
+                    <th>Ngày đặt</th>
+                    <th class="text-end">Tổng thanh toán</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end"></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var d in kq.Items)
+            {
+                var buoc = BuocTiepTheo.Cua(d.TrangThai);
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@d.MaDonHang" class="fw-semibold text-decoration-none">@d.SoDonHang</a></td>
+                    <td>@d.TenNguoiNhan<div class="small text-muted">@d.SoDienThoaiNhan</div></td>
+                    <td>@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td class="text-end">@d.TongThanhToan.ToString("N0") đ</td>
+                    <td>
+                        <div class="small">@d.PhuongThucThanhToan</div>
+                        <span class="badge @ThanhToanText.Badge(d.TrangThaiThanhToan)">@ThanhToanText.TrangThai(d.TrangThaiThanhToan)</span>
+                    </td>
+                    <td><span class="badge @TrangThaiDon.Badge(d.TrangThai)">@TrangThaiDon.Ten(d.TrangThai)</span></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@d.MaDonHang" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                        @if (buoc is { } b)
+                        {
+                            <form asp-action="CapNhatTrangThai" asp-route-id="@d.MaDonHang" method="post" class="d-inline"
+                                  onsubmit="return confirm('@b.XacNhan');">
+                                <input type="hidden" name="trangThai" value="@b.Ma" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="btn btn-sm @b.Btn">@b.Nhan</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!kq.Items.Any())
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Không có đơn hàng nào phù hợp.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (kq.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+            @for (var i = 1; i <= kq.TotalPages; i++)
+            {
+                <li class="page-item @(i == kq.Page ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-trang="@i" asp-route-q="@Model.Q" asp-route-trangThai="@Model.TrangThai" asp-route-sapXep="@Model.SapXep">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

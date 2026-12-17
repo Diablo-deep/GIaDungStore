@@ -1,0 +1,143 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var maxDoanhThu = Model.DoanhThuTheoThang.Max(t => t.DoanhThu);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Sản phẩm đang bán</div>
+            <div class="display-6">@Model.TongSanPhamDangBan.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Đơn chờ xác nhận</div>
+            <a asp-controller="DonHang" asp-action="Index" asp-route-trangThai="@TrangThaiDon.ChoXacNhan" class="text-decoration-none">
+                <div class="display-6 @(Model.DonChoXacNhan > 0 ? "text-warning" : "")">@Model.DonChoXacNhan.ToString("N0")</div>
+            </a>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Sắp hết / hết hàng</div>
+            <div class="display-6 @(Model.SapHetHang + Model.HetHang > 0 ? "text-danger" : "")">
+                @Model.SapHetHang <span class="text-muted fs-6">/</span> @Model.HetHang
+            </div>
+            <div class="text-muted small">Ngưỡng sắp hết: ≤ @DashboardViewModel.NguongSapHet</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Doanh thu tháng này</div>
+            <div class="display-6">@Model.DoanhThuThangNay.ToString("N0") <span class="fs-6">đ</span></div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Doanh thu năm @Model.Nam</span>
+                <span class="small">
+                    <a asp-action="Index" asp-route-nam="@(Model.Nam - 1)">‹ @(Model.Nam - 1)</a>
+                    &nbsp;|&nbsp;
+                    <a asp-action="Index" asp-route-nam="@(Model.Nam + 1)">@(Model.Nam + 1) ›</a>
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="text-muted small mb-2">
+                    Tổng: <strong>@Model.TongDoanhThuNam.ToString("N0") đ</strong> (chỉ tính đơn đã giao)
+                </div>
+                <div class="d-flex align-items-end gap-2 bar-wrap">
+                    @foreach (var t in Model.DoanhThuTheoThang)
+                    {
+                        var pct = maxDoanhThu > 0 ? (int)Math.Round(t.DoanhThu * 100 / maxDoanhThu) : 0;
+                        <div class="flex-fill text-center d-flex flex-column justify-content-end h-100"
+                             title="Tháng @t.Thang: @t.DoanhThu.ToString("N0") đ (@t.SoDon đơn)">
+                            <div class="bar" style="height:@(pct)%"></div>
+                        </div>
+                    }
+                </div>
+                <div class="d-flex gap-2 mt-1">
+                    @foreach (var t in Model.DoanhThuTheoThang)
+                    {
+                        <div class="flex-fill text-center small text-muted">T@(t.Thang)</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Đơn hàng theo trạng thái</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var ma in TrangThaiDon.TatCa)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a asp-controller="DonHang" asp-action="Index" asp-route-trangThai="@ma" class="text-decoration-none"><span class="badge @TrangThaiDon.Badge(ma)">@TrangThaiDon.Ten(ma)</span></a>
+                        <span class="fw-semibold">@(Model.DonTheoTrangThai.TryGetValue(ma, out var n) ? n : 0)</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Đơn hàng mới nhất</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Số đơn</th><th>Người nhận</th><th>Ngày đặt</th><th class="text-end">Thanh toán</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var d in Model.DonMoiNhat)
+                    {
+                        <tr>
+                            <td><a asp-controller="DonHang" asp-action="Details" asp-route-id="@d.MaDonHang" class="text-decoration-none">@d.SoDonHang</a></td>
+                            <td>@d.TenNguoiNhan</td>
+                            <td>@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end">@d.TongThanhToan.ToString("N0") đ</td>
+                            <td><span class="badge @TrangThaiDon.Badge(d.TrangThai)">@TrangThaiDon.Ten(d.TrangThai)</span></td>
+                        </tr>
+                    }
+                    @if (!Model.DonMoiNhat.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">Chưa có đơn hàng.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Sản phẩm cần nhập thêm</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var sp in Model.SanPhamSapHet)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <a asp-controller="SanPham" asp-action="Edit" asp-route-id="@sp.MaSanPham">@sp.TenSanPham</a>
+                            <div class="text-muted small">@sp.MaSKU</div>
+                        </div>
+                        <span class="badge @(sp.SoLuongTon == 0 ? "bg-danger" : "bg-warning text-dark")">
+                            @(sp.SoLuongTon == 0 ? "Hết hàng" : $"Còn {sp.SoLuongTon}")
+                        </span>
+                    </li>
+                }
+                @if (!Model.SanPhamSapHet.Any())
+                {
+                    <li class="list-group-item text-center text-muted">Tồn kho đang ổn định.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

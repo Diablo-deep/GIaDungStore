@@ -1,0 +1,73 @@
+@model QuanLyDienGiaDung.ViewModels.SanPhamDetailsViewModel
+@{
+    var sp = Model.SanPham;
+    ViewData["Title"] = sp.TenSanPham;
+}
+
+<section class="container py-4 py-lg-5">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li><li class="breadcrumb-item"><a asp-controller="SanPham" asp-action="Index">Sản phẩm</a></li><li class="breadcrumb-item active" aria-current="page">@sp.TenSanPham</li></ol></nav>
+
+    <div class="detail-panel p-3 p-lg-4">
+        <div class="row g-4 g-lg-5">
+            <div class="col-md-6">
+                @if (Model.DanhSachAnh.Any())
+                {
+                    <div class="detail-main-image"><img id="anhChinh" src="@Model.DanhSachAnh[0]" alt="@sp.TenSanPham" onerror="this.src='/images/no-image.jpg'" /></div>
+                    <div class="detail-thumbnails mt-3">
+                        @foreach (var anh in Model.DanhSachAnh)
+                        {
+                            <button type="button" class="detail-thumbnail" aria-label="Xem ảnh sản phẩm" onclick="document.getElementById('anhChinh').src=this.querySelector('img').src"><img src="@anh" alt="" onerror="this.src='/images/no-image.jpg'" /></button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="detail-main-image"><img src="/images/no-image.jpg" alt="Chưa có hình ảnh" /></div>
+                }
+            </div>
+            <div class="col-md-6">
+                <span class="eyebrow">THÔNG TIN SẢN PHẨM</span>
+                <h1 class="h3 fw-bold mb-2">@sp.TenSanPham</h1>
+                <div class="text-muted small mb-4">@sp.ThuongHieu?.TenThuongHieu · @sp.Loai?.TenLoai · SKU: @sp.MaSKU</div>
+                <div class="detail-price mb-1">@Model.GiaHienTai.ToString("N0") đ</div>
+                @if (Model.DangKhuyenMai) { <div class="text-muted text-decoration-line-through mb-3">@sp.GiaBan.ToString("N0") đ</div> }
+                else { <div class="mb-3"></div> }
+
+                <div class="detail-facts mb-4">
+                    <div><span>Bảo hành</span><strong>@sp.BaoHanhThang tháng</strong></div>
+                    @if (!string.IsNullOrWhiteSpace(sp.XuatXu)) { <div><span>Xuất xứ</span><strong>@sp.XuatXu</strong></div> }
+                    <div><span>Tình trạng</span><strong>@(sp.SoLuongTon > 0 ? "Còn hàng" : "Hết hàng")</strong></div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(sp.MoTaNgan)) { <p class="text-muted detail-description">@sp.MoTaNgan</p> }
+
+                @if (sp.SoLuongTon <= 0)
+                {
+                    <button class="btn btn-secondary px-4" disabled>Hiện đã hết hàng</button>
+                }
+                else if (User.IsInRole("KhachHang"))
+                {
+                    <form asp-controller="GioHang" asp-action="Them" method="post" class="d-flex gap-2 mb-3 detail-buy-form">
+                        <input type="hidden" name="maSanPham" value="@sp.MaSanPham" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <input type="number" name="soLuong" value="1" min="1" max="@Math.Min(sp.SoLuongTon, 99)" class="form-control" aria-label="Số lượng" />
+                        <button type="submit" class="btn btn-primary flex-grow-1">Thêm vào giỏ hàng</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="btn btn-primary px-4 mb-3" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Đăng nhập để mua hàng</a>
+                }
+                <div class="mt-3"><a asp-action="Index" class="text-link">← Quay lại danh sách sản phẩm</a></div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.ThongSo.Any())
+    {
+        <div class="detail-extra mt-4"><h2 class="h5 fw-bold mb-3">Thông số kỹ thuật</h2><div class="table-responsive"><table class="table table-striped align-middle mb-0"><tbody>@foreach (var kv in Model.ThongSo) { <tr><th style="width:30%">@kv.Key</th><td>@kv.Value</td></tr> }</tbody></table></div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(sp.MoTaChiTiet))
+    {
+        <div class="detail-extra mt-4"><h2 class="h5 fw-bold mb-3">Mô tả chi tiết</h2><div class="detail-description" style="white-space:pre-line">@sp.MoTaChiTiet</div></div>
+    }
+</section>

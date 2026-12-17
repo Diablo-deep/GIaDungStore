@@ -1,0 +1,88 @@
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị Gia Dụng Store</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { background: #f4f6f9; }
+        .admin-sidebar { width: 230px; min-height: 100vh; background: #1f2937; }
+        .admin-sidebar .nav-link { color: #cbd5e1; border-radius: .4rem; }
+        .admin-sidebar .nav-link:hover { background: #374151; color: #fff; }
+        .admin-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
+        .admin-content { min-width: 0; }
+        .stat-card .display-6 { font-size: 1.8rem; font-weight: 600; }
+        .bar-wrap { height: 160px; }
+        .bar { background: #0d6efd; border-radius: 3px 3px 0 0; min-height: 2px; }
+        .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #e9ecef; }
+    </style>
+</head>
+<body>
+    <div class="d-flex">
+        <aside class="admin-sidebar p-3 flex-shrink-0">
+            <a class="d-block text-white text-decoration-none fs-5 fw-semibold mb-4"
+               asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Gia Dụng Store</a>
+
+            <ul class="nav nav-pills flex-column gap-1">
+                <li class="nav-item">
+                    <a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tổng quan</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @Active("SanPham")" asp-area="Admin" asp-controller="SanPham" asp-action="Index">Sản phẩm</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @Active("DonHang")" asp-area="Admin" asp-controller="DonHang" asp-action="Index">Đơn hàng</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @Active("NhapKho")" asp-area="Admin" asp-controller="NhapKho" asp-action="Index">Nhập kho</a>
+                </li>
+            </ul>
+
+            <hr class="border-secondary" />
+            <a class="nav-link text-secondary small px-3" asp-area="" asp-controller="Home" asp-action="Index">← Xem cửa hàng</a>
+        </aside>
+
+        <div class="admin-content flex-grow-1">
+            <header class="bg-white border-bottom px-4 py-2 d-flex justify-content-between align-items-center">
+                <span class="text-muted small">@ViewData["Title"]</span>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small">
+                        @User.Identity?.Name
+                        <span class="badge bg-light text-dark border">@(User.IsInRole(Roles.QuanTriVien) ? "Quản trị viên" : "Nhân viên")</span>
+                    </span>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Đăng xuất</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="p-4">
+                @if (TempData["ThongBao"] is string thongBao)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @thongBao
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+                @if (TempData["Loi"] is string loi)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @loi
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

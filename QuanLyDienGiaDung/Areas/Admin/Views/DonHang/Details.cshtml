@@ -1,0 +1,126 @@
+@model DonHangDetailsViewModel
+@{
+    var d = Model.Don;
+    ViewData["Title"] = "Đơn hàng " + d.SoDonHang;
+    var buoc = BuocTiepTheo.Cua(d.TrangThai);
+}
+
+<a asp-action="Index" class="text-decoration-none">← Danh sách đơn hàng</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-2 mb-3 gap-2">
+    <div>
+        <h4 class="mb-1">Đơn hàng @d.SoDonHang</h4>
+        <span class="badge @TrangThaiDon.Badge(d.TrangThai) me-1">@TrangThaiDon.Ten(d.TrangThai)</span>
+        <span class="badge @ThanhToanText.Badge(d.TrangThaiThanhToan)">@ThanhToanText.TrangThai(d.TrangThaiThanhToan)</span>
+        <span class="text-muted small ms-2">Đặt lúc @d.NgayDat.ToString("dd/MM/yyyy HH:mm")</span>
+    </div>
+
+    @if (buoc is { } b)
+    {
+        <form asp-action="CapNhatTrangThai" asp-route-id="@d.MaDonHang" method="post"
+              onsubmit="return confirm('@b.XacNhan');">
+            <input type="hidden" name="trangThai" value="@b.Ma" />
+            <button type="submit" class="btn @b.Btn">@b.Nhan</button>
+        </form>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold">Sản phẩm</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th style="width:56px"></th><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-end">SL</th><th class="text-end">Thành tiền</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var sp in Model.SanPham)
+                    {
+                        <tr>
+                            <td><img class="thumb" src="@sp.Anh" alt="" onerror="this.style.visibility='hidden'" /></td>
+                            <td>
+                                <a asp-controller="SanPham" asp-action="Edit" asp-route-id="@sp.MaSanPham" class="text-decoration-none">@sp.TenSanPham</a>
+                                <div class="small text-muted">@sp.MaSKU</div>
+                            </td>
+                            <td class="text-end">@sp.DonGia.ToString("N0") đ</td>
+                            <td class="text-end">@sp.SoLuong</td>
+                            <td class="text-end">@sp.ThanhTien.ToString("N0") đ</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body text-end">
+                <div>Tổng tiền hàng: @d.TongTienHang.ToString("N0") đ</div>
+                <div>Phí vận chuyển: @d.PhiVanChuyen.ToString("N0") đ</div>
+                <div>Giảm giá: -@d.TienGiam.ToString("N0") đ</div>
+                <div class="fs-5 fw-semibold mt-1">Tổng thanh toán: @d.TongThanhToan.ToString("N0") đ</div>
+            </div>
+        </div>
+
+        @if (BuocTiepTheo.CoTheHuy(d.TrangThai))
+        {
+            <div class="card border-danger-subtle">
+                <div class="card-body">
+                    <h6 class="text-danger">Hủy đơn hàng</h6>
+                    <p class="small text-muted mb-2">Hủy đơn sẽ hoàn lại tồn kho và lượt dùng mã giảm giá. Cần nhập lý do.</p>
+                    <form asp-action="CapNhatTrangThai" asp-route-id="@d.MaDonHang" method="post"
+                          onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?');" class="row g-2">
+                        <input type="hidden" name="trangThai" value="@TrangThaiDon.DaHuy" />
+                        <div class="col-md-9">
+                            <input name="ghiChu" class="form-control" maxlength="300" required placeholder="Lý do hủy đơn..." />
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-outline-danger">Hủy đơn</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (d.TrangThai == TrangThaiDon.DaHuy && !string.IsNullOrEmpty(d.LyDoHuy))
+        {
+            <div class="alert alert-secondary mb-0"><strong>Lý do hủy:</strong> @d.LyDoHuy</div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold">Giao hàng</div>
+            <div class="card-body">
+                <div class="fw-semibold">@d.TenNguoiNhan</div>
+                <div>@d.SoDienThoaiNhan</div>
+                <div class="mb-2">@d.DiaChiGiaoHang</div>
+                @if (!string.IsNullOrWhiteSpace(d.GhiChu))
+                {
+                    <div class="small"><span class="text-muted">Ghi chú của khách:</span> @d.GhiChu</div>
+                }
+                <hr />
+                <div class="small text-muted">Tài khoản đặt hàng</div>
+                <div>@Model.TenKhach</div>
+                <div class="small text-muted">@Model.EmailKhach</div>
+                <hr />
+                <div class="small text-muted">Phương thức thanh toán</div>
+                <div>@ThanhToanText.PhuongThuc(d.PhuongThucThanhToan)</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Lịch sử xử lý</div>
+            <div class="card-body">
+                @foreach (var h in Model.LichSu)
+                {
+                    <div class="border-start border-3 ps-3 pb-3">
+                        <div class="fw-semibold">
+                            @if (h.TrangThaiCu != null) { <span class="text-muted fw-normal">@TrangThaiDon.Ten(h.TrangThaiCu) →</span> }
+                            @TrangThaiDon.Ten(h.TrangThaiMoi)
+                        </div>
+                        <div class="small text-muted">@h.ThoiGian.ToString("dd/MM/yyyy HH:mm") · @h.NguoiThucHien</div>
+                        @if (!string.IsNullOrWhiteSpace(h.GhiChu)) { <div class="small">@h.GhiChu</div> }
+                    </div>
+                }
+                @if (!Model.LichSu.Any()) { <div class="text-muted small">Chưa có lịch sử.</div> }
+            </div>
+        </div>
+    </div>
+</div>

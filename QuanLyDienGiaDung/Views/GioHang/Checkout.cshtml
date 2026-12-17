@@ -1,0 +1,273 @@
+@model QuanLyDienGiaDung.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Đặt hàng";
+}
+
+<style>
+    .qr-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 1050;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .qr-modal-backdrop.show {
+        display: flex;
+    }
+
+    .qr-modal-card {
+        background: #fff;
+        border-radius: 12px;
+        width: 100%;
+        max-width: 520px;
+        max-height: 92vh;
+        overflow-y: auto;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+        animation: qrPopIn 0.18s ease-out;
+    }
+
+    @@keyframes qrPopIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h2 class="mb-3">Thông tin nhận hàng</h2>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <form asp-action="Checkout" method="post" id="checkoutForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="TenNguoiNhan" class="form-label"></label>
+                            <input asp-for="TenNguoiNhan" class="form-control" />
+                            <span asp-validation-for="TenNguoiNhan" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SoDienThoai" class="form-label"></label>
+                            <input asp-for="SoDienThoai" class="form-control" />
+                            <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DiaChiChiTiet" class="form-label"></label>
+                            <input asp-for="DiaChiChiTiet" class="form-control" placeholder="Số nhà, tên đường..." />
+                            <span asp-validation-for="DiaChiChiTiet" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PhuongXa" class="form-label"></label>
+                                <input asp-for="PhuongXa" class="form-control" />
+                                <span asp-validation-for="PhuongXa" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TinhThanh" class="form-label"></label>
+                                <input asp-for="TinhThanh" class="form-control" />
+                                <span asp-validation-for="TinhThanh" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="PhuongThucThanhToan" class="form-label"></label>
+                            <select asp-for="PhuongThucThanhToan" id="ptttSelect" class="form-select">
+                                <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                                <option value="ChuyenKhoan">Chuyển khoản (Mã QR)</option>
+                            </select>
+                            <span asp-validation-for="PhuongThucThanhToan" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MaCodeKhuyenMai" class="form-label"></label>
+                            <input asp-for="MaCodeKhuyenMai" class="form-control" placeholder="Không bắt buộc" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="GhiChu" class="form-label"></label>
+                            <textarea asp-for="GhiChu" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="alert alert-info small">
+                            Phí vận chuyển miễn phí cho đơn từ 1.000.000đ, đơn thấp hơn là 30.000đ. Đơn hàng sẽ được kiểm tra tồn kho và ghi nhận trong hệ thống.
+                        </div>
+
+                        <button class="btn btn-primary btn-lg w-100" type="submit" id="btnSubmitOrder">
+                            Xác nhận đặt hàng
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bảng nổi mã QR chuyển khoản -->
+<div id="qrModal" class="qr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="qr-modal-card p-4">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold text-primary mb-0" id="qrModalTitle">QUÉT MÃ QR CHUYỂN KHOẢN</h5>
+            <button type="button" class="btn-close" id="btnCloseQrModal" aria-label="Đóng"></button>
+        </div>
+
+        <div class="text-center">
+            <p class="text-muted small mb-2">Mở ứng dụng ngân hàng hoặc ví điện tử để quét mã bên dưới</p>
+
+            <img id="qrImage"
+                 src="https://img.vietqr.io/image/MB-0123456789-compact2.png?addInfo=THANHTOAN%20DONHANG&accountName=CUA%20HANG%20DIEN%20GIA%20DUNG"
+                 alt="Mã QR chuyển khoản"
+                 class="img-fluid border bg-white p-2 rounded mb-3"
+                 style="max-width: 230px;" />
+
+            <div class="alert alert-warning py-2 small mb-3">
+                Mã QR hiệu lực trong: <strong id="qrCountdown" class="text-danger">05:00</strong>
+            </div>
+        </div>
+
+        <table class="table table-sm table-bordered bg-white small mb-3">
+            <tbody>
+                <tr>
+                    <th class="bg-light" style="width: 38%;">Ngân hàng</th>
+                    <td>MB Bank (Ngân hàng Quân Đội)</td>
+                </tr>
+                <tr>
+                    <th class="bg-light">Số tài khoản</th>
+                    <td class="fw-bold text-primary">0123456789</td>
+                </tr>
+                <tr>
+                    <th class="bg-light">Chủ tài khoản</th>
+                    <td>CUA HANG DIEN GIA DUNG</td>
+                </tr>
+                <tr>
+                    <th class="bg-light">Nội dung CK</th>
+                    <td class="fw-bold text-success" id="qrNoiDungText">THANHTOAN DONHANG</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="d-grid gap-2">
+            <button type="button" class="btn btn-success btn-lg fw-bold" id="btnHoanTatCk">
+                <span id="ckBtnText">Đã chuyển khoản — Hoàn tất đặt hàng</span>
+                <span id="ckBtnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnHuyQr">
+                Quay lại chỉnh sửa thông tin
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const ptttSelect = document.getElementById('ptttSelect');
+        const qrModal = document.getElementById('qrModal');
+        const btnCloseQrModal = document.getElementById('btnCloseQrModal');
+        const btnHuyQr = document.getElementById('btnHuyQr');
+        const btnHoanTatCk = document.getElementById('btnHoanTatCk');
+        const checkoutForm = document.getElementById('checkoutForm');
+        const soDienThoaiInput = document.getElementById('SoDienThoai');
+        const qrImage = document.getElementById('qrImage');
+        const qrNoiDungText = document.getElementById('qrNoiDungText');
+        const countdownEl = document.getElementById('qrCountdown');
+
+        let daXacNhanQr = false;
+        let timerInterval = null;
+
+        function capNhatNoiDungQr() {
+            const sdt = (soDienThoaiInput?.value || '').trim().replace(/\D/g, '');
+            const noiDung = sdt ? `THANHTOAN ${sdt}` : 'THANHTOAN DONHANG';
+            qrNoiDungText.textContent = noiDung;
+            qrImage.src = `https://img.vietqr.io/image/MB-0123456789-compact2.png?addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent('CUA HANG DIEN GIA DUNG')}`;
+        }
+
+        function batDauDemNguoc() {
+            clearInterval(timerInterval);
+            let timeLeft = 300;
+            countdownEl.textContent = '05:00';
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    countdownEl.textContent = '00:00';
+                    return;
+                }
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                countdownEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function moBangQr() {
+            capNhatNoiDungQr();
+            batDauDemNguoc();
+            qrModal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function dongBangQr() {
+            qrModal.classList.remove('show');
+            document.body.style.overflow = '';
+            clearInterval(timerInterval);
+        }
+
+        ptttSelect.addEventListener('change', () => {
+            daXacNhanQr = false;
+            dongBangQr();
+        });
+
+        btnCloseQrModal.addEventListener('click', dongBangQr);
+        btnHuyQr.addEventListener('click', dongBangQr);
+
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) {
+                dongBangQr();
+            }
+        });
+
+        checkoutForm.addEventListener('submit', function (e) {
+            if (ptttSelect.value !== 'ChuyenKhoan' || daXacNhanQr) {
+                return;
+            }
+
+            e.preventDefault();
+
+            if (typeof $(checkoutForm).valid === 'function' && !$(checkoutForm).valid()) {
+                return;
+            }
+
+            moBangQr();
+        });
+
+        btnHoanTatCk.addEventListener('click', function () {
+            const btnText = document.getElementById('ckBtnText');
+            const btnSpinner = document.getElementById('ckBtnSpinner');
+
+            btnHoanTatCk.disabled = true;
+            btnHuyQr.disabled = true;
+            btnCloseQrModal.disabled = true;
+            btnText.textContent = 'Đang xác nhận giao dịch...';
+            btnSpinner.classList.remove('d-none');
+            daXacNhanQr = true;
+
+            setTimeout(() => {
+                document.body.style.overflow = '';
+                checkoutForm.submit();
+            }, 1200);
+        });
+    </script>
+}
